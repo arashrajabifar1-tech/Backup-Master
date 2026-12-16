@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#171717">
+<title>Backup Master</title>
+<style>
+:root{color-scheme:dark;--bg:#111214;--panel:#1b1d20;--line:#393d43;--gold:#d8b46a;--muted:#a9adb5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f2ed;font:15px Tahoma,Arial;line-height:1.8}
+header{padding:22px 16px;background:linear-gradient(130deg,#30291e,#171819);border-bottom:1px solid var(--line)}
+main{max-width:850px;margin:auto;padding:16px}h1{margin:0;color:var(--gold);font-size:23px}h2{font-size:16px;color:var(--gold);margin:0 0 8px}
+.muted{color:var(--muted);font-size:12px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin:12px 0}
+.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tabs button,button,.pick{border:1px solid var(--line);background:#25282d;color:#eee;padding:9px 12px;border-radius:10px;font:inherit;font-size:13px;cursor:pointer}
+.tabs .on{border-color:var(--gold);color:var(--gold)}.primary{background:#b18a46;color:#17130d;border-color:#d0aa60;font-weight:bold}.pick input{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#25282d;border-radius:10px;padding:9px}.stat b{display:block;color:var(--gold)}
+.file{font-size:12px;padding:5px 0;border-bottom:1px solid #303338;overflow-wrap:anywhere}.notice{font-size:12px;color:#e5d7b8;background:#29251e;border-right:3px solid var(--gold);padding:10px;border-radius:8px;margin:12px 0}
+.progress{height:7px;background:#303338;border-radius:20px;overflow:hidden;margin:12px 0}.bar{height:100%;width:0;background:var(--gold)}.hide{display:none!important}button:disabled{opacity:.45}
+</style></head>
+<body>
+<header><main style="padding:0 16px"><h1>Backup Master</h1><div class="muted">مرکز پشتیبان‌گیری فایل‌ها و پروژه‌ها · تک‌فایل و آفلاین</div></main></header>
+<main>
+<div class="stats"><div class="stat"><b id="num">۰</b><span class="muted">تعداد فایل</span></div><div class="stat"><b id="total">۰ B</b><span class="muted">حجم انتخابی</span></div><div class="stat"><b id="section">پروژه‌ها</b><span class="muted">بخش فعال</span></div></div>
+<div class="tabs"><button class="on" data-page="projects">پروژه‌ها</button><button data-page="apps">APK و فایل برنامه‌ها</button><button data-page="restore">بررسی و بازیابی</button></div>
+<section id="projects" class="card"><h2>پشتیبان‌گیری از پروژه‌ها</h2><p class="muted">پوشه پروژه (مانند KSWEB) یا چند فایل را انتخاب کن. مسیر نسبی فایل‌ها در ZIP حفظ می‌شود.</p><div class="actions"><label class="pick">انتخاب پوشه<input id="folder" type="file" webkitdirectory directory multiple></label><label class="pick">انتخاب فایل‌ها<input id="files" type="file" multiple></label></div></section>
+<section id="apps" class="card hide"><h2>APK و فایل‌های برنامه</h2><p class="muted">فایل‌های APK، OBB، ZIP، دیتابیس و خروجی‌هایی را انتخاب کن که قبلاً از برنامه‌ها تهیه کرده‌ای.</p><div class="actions"><label class="pick">انتخاب APK و فایل‌ها<input id="apks" type="file" multiple></label></div><div class="notice">محدودیت اندروید: صفحه HTML نمی‌تواند فهرست اپ‌های نصب‌شده، APK آن‌ها یا داده خصوصی‌شان را خودکار استخراج کند. ابتدا از قابلیت Export/Share برنامه یا ابزار پشتیبان‌گیری اندروید خروجی بگیر و سپس اینجا انتخاب کن.</div></section>
+<section id="restore" class="card hide"><h2>بررسی فایل پشتیبان</h2><p class="muted">ZIP را انتخاب کن تا فهرست محتویات آن نمایش داده شود. برای استخراج نهایی از فایل‌منیجر یا برنامه ZIP گوشی استفاده کن.</p><label class="pick">انتخاب فایل ZIP<input id="zip" type="file" accept=".zip,application/zip"></label><div id="zipinfo" class="muted" style="margin-top:10px"></div></section>
+<section class="card"><h2>فایل‌های انتخاب‌شده</h2><div id="list" class="muted">هنوز فایلی انتخاب نشده است.</div><div class="progress"><div class="bar" id="bar"></div></div><div id="status" class="muted">آماده.</div><div class="actions"><button id="make" class="primary" disabled>ساخت ZIP و ذخیره در گوشی</button><button id="clear">پاک‌کردن انتخاب‌ها</button></div></section>
+<div class="notice">تمام پردازش‌ها داخل مرورگر انجام می‌شود و فایلی آپلود نمی‌شود. پس از ساخت نسخه پشتیبان، پوشه Downloads را بررسی کن. برای فایل‌های بسیار بزرگ، چند پشتیبان کوچک‌تر بساز.</div>
+<p class="muted" style="text-align:center">Backup Master · نسخه 1.0 · یک فایل HTML، بدون CDN و وابستگی</p>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),enc=new TextEncoder();let items=[],active='پروژه‌ها';
+const table=(()=>{let a=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;a[n]=c>>>0}return a})();
+const crc=a=>{let c=0xffffffff;for(let i=0;i<a.length;i++)c=table[(c^a[i])&255]^(c>>>8);return(c^0xffffffff)>>>0};
+const w16=n=>[n&255,n>>>8&255],w32=n=>[n&255,n>>>8&255,n>>>16&255,n>>>24&255];
+const join=a=>{let z=new Uint8Array(a.reduce((s,x)=>s+x.length,0)),p=0;for(const x of a){z.set(x,p);p+=x.length}return z};
+const safe=s=>s.replace(/\\/g,'/').replace(/^\/+/, '').split('/').filter(x=>x&&x!=='.'&&x!=='..').join('/')||'file';
+const size=n=>{let u=['B','KB','MB','GB'],i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toLocaleString('fa-IR',{maximumFractionDigits:1})+' '+u[i]};
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){$('num').textContent=items.length.toLocaleString('fa-IR');$('total').textContent=size(items.reduce((s,x)=>s+x.file.size,0));$('section').textContent=active;$('list').innerHTML=items.length?items.slice(0,200).map(x=>'<div class="file">'+esc(x.name)+' · '+size(x.file.size)+'</div>').join(''):'هنوز فایلی انتخاب نشده است.';$('make').disabled=!items.length}
+function add(fs,kind){let m=new Map(items.map(x=>[x.name,x]));for(const f of fs){let n=safe(f.webkitRelativePath||f.name);m.set(n,{file:f,name:n})}items=[...m.values()];active=kind;render();$('status').textContent='فایل‌ها اضافه شدند.'}
+$('folder').onchange=e=>add(e.target.files,'پروژه‌ها');$('files').onchange=e=>add(e.target.files,'پروژه‌ها');$('apks').onchange=e=>add(e.target.files,'APK/فایل‌ها');
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('on',x===b));['projects','apps','restore'].forEach(id=>$(id).classList.toggle('hide',id!==b.dataset.page))});
+$('clear').onclick=()=>{items=[];render();$('bar').style.width='0';$('status').textContent='انتخاب‌ها پاک شدند.'};
+function dos(d){return {t:(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),d:((Math.max(1980,d.getFullYear())-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate()}}
+$('make').onclick=async()=>{if(!items.length)return;let b=$('make');b.disabled=true;try{let local=[],central=[],offset=0,stamp=dos(new Date()),i=0;
+for(const item of items){let data=new Uint8Array(await item.file.arrayBuffer()),name=enc.encode(safe(item.name));if(name.length>65535||data.length>0xffffffff)throw Error('نام یا اندازه فایل از محدودیت ZIP این نسخه بیشتر است.');let sum=crc(data),head=join([new Uint8Array([80,75,3,4]),new Uint8Array(w16(20)),new Uint8Array(w16(0x0800)),new Uint8Array(w16(0)),new Uint8Array(w16(stamp.t)),new Uint8Array(w16(stamp.d)),new Uint8Array(w32(sum)),new Uint8Array(w32(data.length)),new Uint8Array(w32(data.length)),new Uint8Array(w16(name.length)),new Uint8Array(w16(0)),name,data]);local.push(head);
+central.push(join([new Uint8Array([80,75,1,2]),new Uint8Array(w16(20)),new Uint8Array(w16(20)),new Uint8Array(w16(0x0800)),new Uint8Array(w16(0)),new Uint8Array(w16(stamp.t)),new Uint8Array(w16(stamp.d)),new Uint8Array(w32(sum)),new Uint8Array(w32(data.length)),new Uint8Array(w32(data.length)),new Uint8Array(w16(name.length)),new Uint8Array(w16(0)),new Uint8Array(w16(0)),new Uint8Array(w16(0)),new Uint8Array(w16(0)),new Uint8Array(w32(0)),new Uint8Array(w32(offset)),name]));offset+=head.length;i++;$('bar').style.width=Math.round(i/items.length*90)+'%';$('status').textContent='پردازش '+i+' از '+items.length+' فایل…';await new Promise(r=>setTimeout(r,0))}
+if(items.length>65535)throw Error('تعداد فایل‌ها از محدودیت ZIP بیشتر است.');let cd=join(central),end=join([new Uint8Array([80,75,5,6]),new Uint8Array(w16(0)),new Uint8Array(w16(0)),new Uint8Array(w16(items.length)),new Uint8Array(w16(items.length)),new Uint8Array(w32(cd.length)),new Uint8Array(w32(offset)),new Uint8Array(w16(0))]);let blob=new Blob([...local,cd,end],{type:'application/zip'}),url=URL.createObjectURL(blob),a=document.createElement('a'),d=new Date(),ts=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');a.href=url;a.download='Backup_Master_'+ts+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);$('bar').style.width='100%';$('status').textContent='فایل ZIP ساخته شد ('+size(blob.size)+'). پوشه Downloads را بررسی کن.'}catch(e){$('status').textContent='خطا: '+e.message}finally{b.disabled=false}};
+$('zip').onchange=async e=>{let f=e.target.files[0];$('zipinfo').textContent=f?f.name+' · '+size(f.size):'';if(!f)return;try{let buf=await f.arrayBuffer(),v=new DataView(buf),u=new Uint8Array(buf),p=-1;for(let i=u.length-22;i>=Math.max(0,u.length-65558);i--)if(v.getUint32(i,true)===0x06054b50){p=i;break}if(p<0)throw Error('فهرست ZIP پیدا نشد');let count=v.getUint16(p+10,true),off=v.getUint32(p+16,true),out=[];for(let i=0;i<count&&i<3000;i++){if(off+46>u.length||v.getUint32(off,true)!==0x02014b50)throw Error('ساختار ZIP ناقص یا پشتیبانی‌نشده است');let n=v.getUint16(off+28,true),x=v.getUint16(off+30,true),c=v.getUint16(off+32,true);out.push(new TextDecoder().decode(u.slice(off+46,off+46+n)));off+=46+n+x+c}$('zipinfo').innerHTML+='<p>موارد داخل آرشیو: '+count.toLocaleString('fa-IR')+'</p>'+out.slice(0,100).map(n=>'<div class="file">'+esc(n)+'</div>').join('')}catch(err){$('zipinfo').textContent+=' · خطا: '+err.message}};
+render();
+})();
+</script></body></html>
