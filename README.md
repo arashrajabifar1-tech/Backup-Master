@@ -7,22 +7,22 @@ Backup Master has two parts:
 
 ## Native Android app (v1.1.0)
 
-The native app uses the Android PackageManager to list applications visible to it. User apps are shown by default; system apps can be included from the switch. Select one or more apps, choose a destination folder through Android's Storage Access Framework, and start a backup.
+The app lists user-installed applications by default. Choose one or more apps, select a destination folder through Android's Storage Access Framework, and start a backup.
 
-For every selected app, Backup Master stores:
+For each selected app, Backup Master copies:
 
 - the base APK;
-- all split APKs exposed by `ApplicationInfo.splitSourceDirs`;
-- a `manifest.json` with app/package/version information, file sizes, and SHA-256 hashes.
+- every split APK exposed by Android's package metadata;
+- a `manifest.json` with package/version information, file sizes, and SHA-256 hashes.
 
-Files are copied as streams (64 KiB buffer), not loaded fully into memory. After each file is written, the app reads it back and compares its size and SHA-256 digest.
+APK files are copied in bounded 64 KiB chunks. Each saved file is read back and verified by size and SHA-256 before the app reports success.
 
-### Important limits
+## Important limits
 
-- This is an **APK backup**, not a full app-data backup. Private databases, login sessions, settings, and internal app files are not copied.
+- This is an **APK backup**, not a complete app-data backup. Private databases, login sessions, settings, and internal app files are not included.
 - Restoring/installing an APK requires Android's user confirmation. Split APK sets need a compatible multi-package installer; an individual split file cannot be installed by itself.
-- Android package visibility is restricted on Android 11+. This build declares `QUERY_ALL_PACKAGES` so the user can choose installed apps. Google Play restricts this permission to qualifying core use cases; this project is intended for direct/private distribution unless Play approval is obtained.
-- Some app packages or APK paths may be inaccessible or may change during backup. The app reports failures per package and does not claim a successful copy unless read-back verification passes.
+- Android package visibility is restricted on Android 11+. This build declares `QUERY_ALL_PACKAGES` to provide the app-selection workflow. Google Play restricts this permission to qualifying core use cases, so the current build is intended for direct/private distribution unless Play approval is obtained.
+- Some APK paths may be inaccessible or may change during backup. A package is marked successful only after read-back verification.
 - `Android/data`, `Android/obb`, and other protected locations remain subject to Android's scoped-storage and document-picker restrictions.
 
 ## Build and test
@@ -31,12 +31,10 @@ Requirements: JDK 17, Android SDK Platform 35, Build Tools 35.0.0, and Gradle 8.
 
 ```bash
 cd android
-gradle testDebugUnitTest lintDebug assembleDebug
+gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
-
-The repository's `Project Forge` workflow `.github/workflows/backup-master-android.yml` can build, test, install, and launch this project in an Android 15 (API 35) emulator. It also uploads the debug APK, unit-test reports, lint report, screenshot, and logcat as a workflow artifact.
+Project Forge includes a separate workflow at `.github/workflows/backup-master-android.yml` to build, test, install, and launch the app in an Android 15 (API 35) emulator, then upload diagnostic artifacts.
 
 ## Privacy
 

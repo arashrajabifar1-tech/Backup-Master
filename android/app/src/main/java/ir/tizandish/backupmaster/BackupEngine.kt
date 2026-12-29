@@ -1,7 +1,7 @@
 package ir.tizandish.backupmaster
 
 import android.content.ContentResolver
-import android.context.Context
+import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import org.json.JSONArray
@@ -10,7 +10,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 
- data class AppBackupResult(
+data class AppBackupResult(
     val packageName: String,
     val success: Boolean,
     val apkCount: Int,
@@ -60,14 +60,10 @@ class BackupEngine(private val context: Context) {
             results += result
             onProgress(index + 1, apps.size, app.label)
         }
-
         return BackupSummary(batchFolder, results)
     }
 
-    private fun backupOneApp(
-        app: InstalledApp,
-        batchDocument: Uri
-    ): AppBackupResult {
+    private fun backupOneApp(app: InstalledApp, batchDocument: Uri): AppBackupResult {
         val appFolder = createDirectory(batchDocument, BackupNames.safeSegment(app.packageName))
         val copiedFiles = JSONArray()
         var totalBytes = 0L
@@ -78,22 +74,20 @@ class BackupEngine(private val context: Context) {
             if (!source.isFile || !source.canRead() || source.length() <= 0L) {
                 throw IOException("فایل APK قابل‌خواندن نیست: ${source.name}")
             }
+
             val targetName = BackupNames.apkEntryName(index, source.name)
             val targetUri = DocumentsContract.createDocument(
-                resolver,
-                appFolder,
-                APK_MIME_TYPE,
-                targetName
+                resolver, appFolder, APK_MIME_TYPE, targetName
             ) ?: throw IOException("ساخت فایل مقصد ناموفق بود: $targetName")
 
             val sourceStats = FileInputStream(source).use { input ->
                 val output = resolver.openOutputStream(targetUri, "w")
                     ?: throw IOException("بازکردن فایل مقصد ناموفق بود: $targetName")
-                output.use { destinationStream -> ApkStreamCopier.copy(input, destinationStream) }
+                output.use { destination -> ApkStreamCopier.copy(input, destination) }
             }
 
-            resolver.openInputStream(targetUri)?.use { savedStream ->
-                ApkStreamCopier.verify(savedStream, sourceStats)
+            resolver.openInputStream(targetUri)?.use { saved ->
+                ApkStreamCopier.verify(saved, sourceStats)
             } ?: throw IOException("خواندن مجدد فایل ذخیره‌شده ممکن نیست: $targetName")
 
             totalBytes += sourceStats.bytes
@@ -120,10 +114,7 @@ class BackupEngine(private val context: Context) {
             .put("apk_files", copiedFiles)
 
         val manifestUri = DocumentsContract.createDocument(
-            resolver,
-            appFolder,
-            "application/json",
-            "manifest.json"
+            resolver, appFolder, "application/json", "manifest.json"
         ) ?: throw IOException("ساخت manifest ناموفق بود.")
         resolver.openOutputStream(manifestUri, "w")?.bufferedWriter(Charsets.UTF_8)?.use {
             it.write(manifest.toString(2))
@@ -148,9 +139,7 @@ class BackupEngine(private val context: Context) {
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                 DocumentsContract.Document.COLUMN_MIME_TYPE
             ),
-            null,
-            null,
-            null
+            null, null, null
         )?.use { cursor ->
             val idColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
             val nameColumn = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
